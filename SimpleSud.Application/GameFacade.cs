@@ -10,7 +10,7 @@ public class GameFacade(Ports.IRng rng, Ports.IClock clock, Ports.IGameRepositor
         var map = WorldFactory.CreateDefaultWorld();
         var player = new Player("Hjälte", 100, 10, 5, 75, new List<Loot>
         {
-            new Loot("armory-key", 0, 0, 0, 0)
+            // new Loot("armory-key", 0, 0, 0, 0) // For testing purposes, start with the key
         });
         var state = new GameState
         {

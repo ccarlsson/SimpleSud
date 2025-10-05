@@ -24,7 +24,7 @@ public static class WorldFactory
             "Korridor",
             monsters: new[]
             {
-                new Monster("Råtta", 12, 2, 0, 55, new Loot("Liten hälsodryck", 0, 0, 0, 10))
+                new Monster("Gris", 12, 2, 0, 55, new Loot("armory-key", 0, 0, 0, 0))
             },
             loots: null
         );
