@@ -3,19 +3,8 @@ using SimpleSud.Application.Views;
 
 namespace SimpleSud.Application;
 
-public class GameFacade
+public class GameFacade(Ports.IRng rng, Ports.IClock clock, Ports.IGameRepository repo)
 {
-    private readonly Ports.IRng _rng;
-    private readonly Ports.IClock _clock;
-    private readonly Ports.IGameRepository _repo;
-
-    public GameFacade(Ports.IRng rng, Ports.IClock clock, Ports.IGameRepository repo)
-    {
-        _rng = rng;
-        _clock = clock;
-        _repo = repo;
-    }
-
     public GameState StartNewGame()
     {
         var map = WorldFactory.CreateDefaultWorld();
@@ -98,7 +87,7 @@ public class GameFacade
 
         // Player attacks
         var hitChance = Math.Clamp(player.HitChance - monster.Defence, 5, 95);
-        var roll = _rng.Next(1, 101); // 1..100
+        var roll = rng.Next(1, 101); // 1..100
         if (roll <= hitChance)
         {
             var dmg = Math.Max(1, player.Damage - monster.Defence);
@@ -135,7 +124,7 @@ public class GameFacade
         if (room.Monsters.Contains(monster))
         {
             var mHitChance = Math.Clamp(monster.HitChance - player.Defence, 5, 95);
-            var mRoll = _rng.Next(1, 101);
+            var mRoll = rng.Next(1, 101);
             if (mRoll <= mHitChance)
             {
                 var mDmg = Math.Max(1, monster.Damage - player.Defence);

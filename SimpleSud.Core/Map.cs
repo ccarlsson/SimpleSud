@@ -31,7 +31,8 @@ public class Map
         {
             return new MoveResult(MoveStatus.NoExit, dir);
         }
-        if (exit.Locked && (exit.KeyId is not null && !state.HasKey(exit.KeyId)))
+        // Locked unless player has the required key (if any)
+        if (exit.Locked && (exit.KeyId is null || !state.HasKey(exit.KeyId)))
         {
             return new MoveResult(MoveStatus.Locked, dir, RequiredKeyId: exit.KeyId);
         }

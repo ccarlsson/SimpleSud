@@ -5,21 +5,12 @@ namespace SimpleSud.Application.Requests.Queries;
 
 public sealed record GetPlayerViewQuery(string SessionId) : IRequest<PlayerView>;
 
-public sealed class GetRoomViewHandler : IRequestHandler<GetRoomViewQuery, RoomView>
+public sealed class GetPlayerViewHandler(GameFacade game, Ports.IGameRepository repo) : IRequestHandler<GetPlayerViewQuery, PlayerView>
 {
-    private readonly GameFacade _game;
-    private readonly Ports.IGameRepository _repo;
-
-    public GetRoomViewHandler(GameFacade game, Ports.IGameRepository repo)
+    public async Task<PlayerView> Handle(GetPlayerViewQuery request, CancellationToken cancellationToken)
     {
-        _game = game;
-        _repo = repo;
-    }
-
-    public async Task<RoomView> Handle(GetRoomViewQuery request, CancellationToken cancellationToken)
-    {
-        var state = await _repo.LoadAsync(request.SessionId, cancellationToken)
+        var state = await repo.LoadAsync(request.SessionId, cancellationToken)
                     ?? throw new InvalidOperationException("Session not found");
-        return _game.GetRoomView(state);
+        return game.GetPlayerView(state);
     }
 }

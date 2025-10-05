@@ -1,11 +1,15 @@
 ﻿using Microsoft.Extensions.DependencyInjection;
+using SimpleMediator;
 using SimpleSud.Application;
 using SimpleSud.Application.Ports;
 using SimpleSud.Application.Requests.Commands;
 using SimpleSud.Application.Requests.Queries;
 using SimpleSud.Cli.Adapters;
 using SimpleSud.Core;
-using SimpleMediator;
+
+// Ensure UTF-8 console IO for Swedish characters
+Console.OutputEncoding = System.Text.Encoding.UTF8;
+Console.InputEncoding = System.Text.Encoding.UTF8;
 
 var rng = new SystemRng();
 var clock = new SystemClock();
@@ -46,27 +50,27 @@ while (true)
         case "inv" or "inventory":
             await ShowInventory(); break;
         default:
-        {
-            if (lower.StartsWith("take ", StringComparison.OrdinalIgnoreCase) || lower == "take")
             {
-                var desc = input.Length > 5 ? input.Substring(5).Trim() : null;
-                var (result, _) = await mediator.Send(new PickUpCommand(sessionId, desc));
-                Console.WriteLine(FormatPickUpMessage(result));
-                await Render(mediator, sessionId);
+                if (lower.StartsWith("take ", StringComparison.OrdinalIgnoreCase) || lower == "take")
+                {
+                    var desc = input.Length > 5 ? input.Substring(5).Trim() : null;
+                    var (result, _) = await mediator.Send(new PickUpCommand(sessionId, desc));
+                    Console.WriteLine(FormatPickUpMessage(result));
+                    await Render(mediator, sessionId);
+                    break;
+                }
+                if (lower.StartsWith("attack ", StringComparison.OrdinalIgnoreCase))
+                {
+                    var target = input.Substring(7).Trim();
+                    if (string.IsNullOrWhiteSpace(target)) { Console.WriteLine("Vem ska du attackera?"); break; }
+                    var (result, _) = await mediator.Send(new AttackCommand(sessionId, target));
+                    foreach (var line in FormatAttackMessages(result)) Console.WriteLine(line);
+                    await Render(mediator, sessionId);
+                    break;
+                }
+                Console.WriteLine("Okänt kommando.");
                 break;
             }
-            if (lower.StartsWith("attack ", StringComparison.OrdinalIgnoreCase))
-            {
-                var target = input.Substring(7).Trim();
-                if (string.IsNullOrWhiteSpace(target)) { Console.WriteLine("Vem ska du attackera?"); break; }
-                var (result, _) = await mediator.Send(new AttackCommand(sessionId, target));
-                foreach (var line in FormatAttackMessages(result)) Console.WriteLine(line);
-                await Render(mediator, sessionId);
-                break;
-            }
-            Console.WriteLine("Okänt kommando.");
-            break;
-        }
     }
 }
 
@@ -132,8 +136,10 @@ static bool TryParseDirection(string token, out Direction dir)
 static string FormatMoveMessage(MoveResult result) => result.Status switch
 {
     MoveStatus.Success => $"Du går {result.Direction}.",
-    MoveStatus.NoExit  => "Ingen utgång åt det hållet.",
-    MoveStatus.Locked  => "Dörren är låst.",
+    MoveStatus.NoExit => "Ingen utgång åt det hållet.",
+    MoveStatus.Locked => result.RequiredKeyId is string key
+                            ? $"Dörren är låst. Du behöver {key}."
+                            : "Dörren är låst.",
     _ => string.Empty
 };
 
