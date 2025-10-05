@@ -1,0 +1,5 @@
+<Solution>
+  <Project Path="SimpleSud.Application/SimpleSud.Application.csproj" />
+  <Project Path="SimpleSud.Cli/SimpleSud.Cli.csproj" />
+  <Project Path="SimpleSud.Core/SimpleSud.Core.csproj" />
+</Solution>
