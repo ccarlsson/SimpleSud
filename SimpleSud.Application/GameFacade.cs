@@ -37,9 +37,9 @@ public class GameFacade
         var room = state.Map.Get(state.PlayerState.CurrentRoom);
         return new RoomView(
             room.Name,
-            room.Exits.Keys.Select(d => d.ToString()).ToList(),
-            room.Loots.Select(l => l.Description).ToList(),
-            room.Monsters.Select(m => m.Name).ToList()
+            [.. room.Exits.Keys],
+            [.. room.Loots.Select(l => l.Description)],
+            [.. room.Monsters.Select(m => m.Name)]
         );
     }
 
@@ -49,24 +49,19 @@ public class GameFacade
         return new PlayerView(p.Name, p.Health, p.Damage, p.Defence, p.HitChance, p.Inventory.Select(i => i.Description).ToList());
     }
 
-    public (GameMessage[] messages, RoomView room) Move(GameState state, Direction dir)
+    public (MoveResult result, RoomView room) Move(GameState state, Direction dir)
     {
-        if (state.Map.TryMove(state.PlayerState, dir, out var message))
-        {
-            return ([new GameMessage(message, "info")], GetRoomView(state));
-        }
-        return ([new GameMessage(message, "warn")], GetRoomView(state));
+        var result = state.Map.TryMove(state.PlayerState, dir);
+        return (result, GetRoomView(state));
     }
 
-    public (GameMessage[] messages, RoomView room) PickUp(GameState state, string? description)
+    public (PickUpResult result, RoomView room) PickUp(GameState state, string? description)
     {
         var room = state.Map.Get(state.PlayerState.CurrentRoom);
-        var msgs = new List<GameMessage>();
 
         if (room.Loots.Count == 0)
         {
-            msgs.Add(new("Här finns inget att plocka upp.", "warn"));
-            return (msgs.ToArray(), GetRoomView(state));
+            return (new PickUpResult(PickUpStatus.NoneAvailable), GetRoomView(state));
         }
 
         if (string.IsNullOrWhiteSpace(description) || description.Equals("all", StringComparison.OrdinalIgnoreCase))
@@ -74,32 +69,29 @@ public class GameFacade
             var count = room.Loots.Count;
             state.PlayerState.Player.Inventory.AddRange(room.Loots);
             room.Loots.Clear();
-            msgs.Add(new($"Du plockar upp {count} föremål.", "info"));
-            return (msgs.ToArray(), GetRoomView(state));
+            return (new PickUpResult(PickUpStatus.PickedAll, Count: count), GetRoomView(state));
         }
 
         var loot = room.Loots.FirstOrDefault(l => string.Equals(l.Description, description, StringComparison.OrdinalIgnoreCase));
         if (loot is null)
         {
-            msgs.Add(new($"Hittar inget '{description}'.", "warn"));
-            return (msgs.ToArray(), GetRoomView(state));
+            return (new PickUpResult(PickUpStatus.NotFound, Description: description), GetRoomView(state));
         }
 
         room.Loots.Remove(loot);
         state.PlayerState.Player.Inventory.Add(loot);
-        msgs.Add(new($"Du plockar upp {loot.Description}.", "info"));
-        return (msgs.ToArray(), GetRoomView(state));
+        return (new PickUpResult(PickUpStatus.PickedOne, Count: 1, Description: loot.Description), GetRoomView(state));
     }
 
-    public (GameMessage[] messages, RoomView room) Attack(GameState state, string monsterName)
+    public (AttackResult result, RoomView room) Attack(GameState state, string monsterName)
     {
         var room = state.Map.Get(state.PlayerState.CurrentRoom);
-        var msgs = new List<GameMessage>();
+        var events = new List<AttackEvent>();
         var monster = room.Monsters.FirstOrDefault(m => string.Equals(m.Name, monsterName, StringComparison.OrdinalIgnoreCase));
         if (monster is null)
         {
-            msgs.Add(new($"Ingen fiende med namnet '{monsterName}'.", "warn"));
-            return (msgs.ToArray(), GetRoomView(state));
+            events.Add(new AttackEvent(AttackStatus.NotFound, MonsterName: monsterName));
+            return (new AttackResult([.. events]), GetRoomView(state));
         }
 
         var player = state.PlayerState.Player;
@@ -111,19 +103,19 @@ public class GameFacade
         {
             var dmg = Math.Max(1, player.Damage - monster.Defence);
             var newHp = monster.Health - dmg;
-            msgs.Add(new($"Du träffar {monster.Name} för {dmg} skada.", "info"));
+            events.Add(new AttackEvent(AttackStatus.PlayerHit, MonsterName: monster.Name, Amount: dmg));
             if (newHp <= 0)
             {
-                msgs.Add(new($"{monster.Name} faller!", "info"));
+                events.Add(new AttackEvent(AttackStatus.MonsterKilled, MonsterName: monster.Name));
                 // Drop loot
                 if (monster.Loot is not null)
                 {
                     room.Loots.Add(monster.Loot);
-                    msgs.Add(new($"{monster.Name} tappar {monster.Loot.Description}.", "info"));
+                    events.Add(new AttackEvent(AttackStatus.MonsterKilled, MonsterName: monster.Name, LootDescription: monster.Loot.Description));
                 }
                 // Remove monster
                 room.Monsters.Remove(monster);
-                return (msgs.ToArray(), GetRoomView(state));
+                return (new AttackResult([.. events]), GetRoomView(state));
             }
             else
             {
@@ -136,7 +128,7 @@ public class GameFacade
         }
         else
         {
-            msgs.Add(new($"Du missar {monster.Name}.", "info"));
+            events.Add(new AttackEvent(AttackStatus.PlayerMiss, MonsterName: monster.Name));
         }
 
         // Monster counterattacks if alive
@@ -149,18 +141,18 @@ public class GameFacade
                 var mDmg = Math.Max(1, monster.Damage - player.Defence);
                 player = player with { Health = player.Health - mDmg };
                 state.PlayerState.Player = player;
-                msgs.Add(new($"{monster.Name} träffar dig för {mDmg} skada. (HP: {player.Health})", "warn"));
+                events.Add(new AttackEvent(AttackStatus.MonsterHit, MonsterName: monster.Name, Amount: mDmg, PlayerHealth: player.Health));
                 if (player.Health <= 0)
                 {
-                    msgs.Add(new("Du dog...", "error"));
+                    events.Add(new AttackEvent(AttackStatus.PlayerDied));
                 }
             }
             else
             {
-                msgs.Add(new($"{monster.Name} missar dig.", "info"));
+                events.Add(new AttackEvent(AttackStatus.MonsterMiss, MonsterName: monster.Name));
             }
         }
 
-        return (msgs.ToArray(), GetRoomView(state));
+        return (new AttackResult([.. events]), GetRoomView(state));
     }
 }

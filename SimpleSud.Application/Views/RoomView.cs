@@ -1,3 +1,5 @@
 namespace SimpleSud.Application.Views;
 
-public record RoomView(string Name, IReadOnlyList<string> Exits, IReadOnlyList<string> Loots, IReadOnlyList<string> Monsters);
+using SimpleSud.Core;
+
+public record RoomView(string Name, IReadOnlyList<Direction> Exits, IReadOnlyList<string> Loots, IReadOnlyList<string> Monsters);

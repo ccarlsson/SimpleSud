@@ -3,9 +3,9 @@ using SimpleMediator;
 
 namespace SimpleSud.Application.Requests.Commands;
 
-public sealed record AttackCommand(string SessionId, string MonsterName) : IRequest<(GameMessage[] messages, RoomView room)>;
+public sealed record AttackCommand(string SessionId, string MonsterName) : IRequest<(AttackResult result, RoomView room)>;
 
-public sealed class AttackHandler : IRequestHandler<AttackCommand, (GameMessage[] messages, RoomView room)>
+public sealed class AttackHandler : IRequestHandler<AttackCommand, (AttackResult result, RoomView room)>
 {
     private readonly GameFacade _game;
     private readonly Ports.IGameRepository _repo;
@@ -16,7 +16,7 @@ public sealed class AttackHandler : IRequestHandler<AttackCommand, (GameMessage[
         _repo = repo;
     }
 
-    public async Task<(GameMessage[] messages, RoomView room)> Handle(AttackCommand request, CancellationToken cancellationToken)
+    public async Task<(AttackResult result, RoomView room)> Handle(AttackCommand request, CancellationToken cancellationToken)
     {
         var state = await _repo.LoadAsync(request.SessionId, cancellationToken)
                     ?? throw new InvalidOperationException("Session not found");

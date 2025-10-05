@@ -1,29 +1,42 @@
 namespace SimpleSud.Core;
 
+public enum MoveStatus
+{
+    Success,
+    NoExit,
+    Locked
+}
+
+public readonly record struct MoveResult(
+    MoveStatus Status,
+    Direction Direction,
+    RoomId? Target = null,
+    string? RequiredKeyId = null)
+{
+    public bool IsSuccess => Status == MoveStatus.Success;
+}
+
 public class Map
 {
     public RoomId Start { get; set; }
-    public Dictionary<RoomId, Room> Rooms { get; } = new();
+    public Dictionary<RoomId, Room> Rooms { get; } = [];
 
     public Room Get(RoomId id) => Rooms[id];
 
-    public bool TryMove(PlayerState state, Direction dir, out string message)
+    // Domain logic only: returns a domain result instead of UI text
+    public MoveResult TryMove(PlayerState state, Direction dir)
     {
         var room = Get(state.CurrentRoom);
         if (!room.Exits.TryGetValue(dir, out var exit))
         {
-            message = "Ingen utgång åt det hållet.";
-            return false;
+            return new MoveResult(MoveStatus.NoExit, dir);
         }
         if (exit.Locked && (exit.KeyId is not null && !state.HasKey(exit.KeyId)))
         {
-            message = "Dörren är låst.";
-            return false;
+            return new MoveResult(MoveStatus.Locked, dir, RequiredKeyId: exit.KeyId);
         }
-        
-        
+
         state.CurrentRoom = exit.Target;
-        message = $"Du går {dir}.";
-        return true;
+        return new MoveResult(MoveStatus.Success, dir, Target: exit.Target);
     }
 }
