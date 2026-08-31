@@ -54,6 +54,9 @@ while (true)
             await Render(mediator, sessionId); break;
         case "inv" or "inventory":
             await ShowInventory(); break;
+        case "h" or "help":
+            await ShowHelp(); break;
+
         default:
             {
                 if (lower.StartsWith("take ", StringComparison.OrdinalIgnoreCase) || lower == "take")
@@ -84,6 +87,19 @@ while (true)
                 break;
             }
     }
+}
+
+async Task ShowHelp()
+{
+    Console.WriteLine("Tillgängliga kommandon:");
+    Console.WriteLine("  n/e/s/w - flytta i en riktning (north, east, south, west)");
+    Console.WriteLine("  u/d - flytta upp eller ner (up, down)");
+    Console.WriteLine("  look/l - titta runt i rummet");
+    Console.WriteLine("  inv - visa din inventarie");
+    Console.WriteLine("  take [item|all] - plocka upp ett föremål eller allt");
+    Console.WriteLine("  attack <name> - attackera en fiende");
+    Console.WriteLine("  h/help - visa denna hjälp");
+    Console.WriteLine("  q/quit/exit - avsluta spelet");
 }
 
 async Task Move(string directionToken)
