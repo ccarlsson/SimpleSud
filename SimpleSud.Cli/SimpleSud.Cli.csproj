@@ -9,6 +9,7 @@
 
   <ItemGroup>
     <PackageReference Include="CCMediator" />
+    <PackageReference Include="CCValidator.DependencyInjection" />
     <PackageReference Include="Microsoft.Extensions.DependencyInjection" />
     <PackageReference Include="Microsoft.Extensions.DependencyInjection.Abstractions" />
   </ItemGroup>

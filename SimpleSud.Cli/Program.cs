@@ -1,6 +1,8 @@
 ﻿using Microsoft.Extensions.DependencyInjection;
 using CCMediator;
+using CCValidator.DependencyInjection;
 using SimpleSud.Application;
+using SimpleSud.Application.Validation;
 using SimpleSud.Application.Ports;
 using SimpleSud.Application.Requests.Commands;
 using SimpleSud.Application.Requests.Queries;
@@ -21,6 +23,9 @@ var services = new ServiceCollection()
     .AddSingleton<IGameRepository>(repo)
     .AddSingleton<GameFacade>()
     .AddCCMediatorWithScanning(typeof(StartNewGameCommand).Assembly)
+    .AddTransient(typeof(IPipelineBehavior<,>), typeof(ValidationBehavior<,>))
+    .AddCCValidator()
+    .AddValidatorsFromAssemblyContaining<AttackCommandValidator>()
     .BuildServiceProvider();
 
 var mediator = services.GetRequiredService<IMediator>();
@@ -63,9 +68,16 @@ while (true)
                 {
                     var target = input.Substring(7).Trim();
                     if (string.IsNullOrWhiteSpace(target)) { Console.WriteLine("Vem ska du attackera?"); break; }
-                    var (result, _) = await mediator.Send(new AttackCommand(sessionId, target));
-                    foreach (var line in FormatAttackMessages(result)) Console.WriteLine(line);
-                    await Render(mediator, sessionId);
+                    try
+                    {
+                        var (result, _) = await mediator.Send(new AttackCommand(sessionId, target));
+                        foreach (var line in FormatAttackMessages(result)) Console.WriteLine(line);
+                        await Render(mediator, sessionId);
+                    }
+                    catch (RequestValidationException exception)
+                    {
+                        Console.WriteLine(string.Join(" ", exception.Errors.Select(error => error.ErrorMessage)));
+                    }
                     break;
                 }
                 Console.WriteLine("Okänt kommando.");

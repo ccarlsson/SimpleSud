@@ -12,6 +12,7 @@
 
   <ItemGroup>
     <PackageReference Include="CCMediator" />
+    <PackageReference Include="CCValidator" />
   </ItemGroup>
 
 </Project>
