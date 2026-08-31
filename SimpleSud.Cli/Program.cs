@@ -1,5 +1,5 @@
 ﻿using Microsoft.Extensions.DependencyInjection;
-using SimpleMediator;
+using CCMediator;
 using SimpleSud.Application;
 using SimpleSud.Application.Ports;
 using SimpleSud.Application.Requests.Commands;
@@ -20,7 +20,7 @@ var services = new ServiceCollection()
     .AddSingleton<IClock>(clock)
     .AddSingleton<IGameRepository>(repo)
     .AddSingleton<GameFacade>()
-    .AddSimpleMediator(typeof(StartNewGameCommand).Assembly)
+    .AddCCMediatorWithScanning(typeof(StartNewGameCommand).Assembly)
     .BuildServiceProvider();
 
 var mediator = services.GetRequiredService<IMediator>();

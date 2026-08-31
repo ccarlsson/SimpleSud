@@ -1,4 +1,4 @@
-using SimpleMediator;
+using CCMediator;
 using SimpleSud.Application.Views;
 using SimpleSud.Core;
 

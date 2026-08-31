@@ -11,7 +11,7 @@
   </ItemGroup>
 
   <ItemGroup>
-    <PackageReference Include="SimpleMediator" />
+    <PackageReference Include="CCMediator" />
   </ItemGroup>
 
 </Project>

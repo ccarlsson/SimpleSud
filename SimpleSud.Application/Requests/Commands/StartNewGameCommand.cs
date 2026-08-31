@@ -1,4 +1,4 @@
-using SimpleMediator;
+using CCMediator;
 
 namespace SimpleSud.Application.Requests.Commands;
 

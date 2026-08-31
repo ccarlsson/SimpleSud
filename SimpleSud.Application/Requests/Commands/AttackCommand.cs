@@ -1,5 +1,5 @@
 using SimpleSud.Application.Views;
-using SimpleMediator;
+using CCMediator;
 
 namespace SimpleSud.Application.Requests.Commands;
 
